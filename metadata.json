@@ -1,0 +1,6 @@
+{
+  "name": "Studia",
+  "description": "Sube una imagen o PDF de un examen o apunte, y Studia, tu asistente de estudio personal, te ayudará a entenderlo, resolverlo y aprender. Una nueva forma de estudio, personalizada para vos.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}
