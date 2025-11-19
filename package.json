@@ -13,11 +13,13 @@
     "@iktakahiro/markdown-it-katex": "4.0.1",
     "canvas-confetti": "1.9.3",
     "firebase": "^12.6.0",
+    "html2pdf.js": "^0.12.1",
     "markdown-it": "14.1.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@types/html2pdf.js": "^0.10.0",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "~5.8.2",

@@ -123,23 +123,39 @@ const ContentSidebar: React.FC<{
   onOpenChat: () => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
-}> = ({ documents, onSelectDocument, onDelete, onOpenChat, isCollapsed, onToggleCollapse }) => {
+  isMobile: boolean;
+}> = ({ documents, onSelectDocument, onDelete, onOpenChat, isCollapsed, onToggleCollapse, isMobile }) => {
   const { logout } = useAuth();
   const ChatIcon = ICONS['chat'];
   const CollapseIcon = ICONS['collapse'];
   const ExpandIcon = ICONS['expand'];
 
-  const sidebarWidthClass = isCollapsed ? 'w-20' : 'w-80';
+  // Mobile: fixed overlay. Desktop: relative flex item.
+  const mobileClasses = "fixed inset-y-0 left-0 z-50 w-80 bg-slate-900/95 backdrop-blur-xl border-r border-slate-700/50 shadow-2xl transform transition-transform duration-300 ease-in-out";
+  const desktopClasses = "relative h-full bg-slate-900/50 border-r border-slate-700/50 transition-all duration-300 ease-in-out";
+
+  const widthClass = isMobile
+    ? (isCollapsed ? '-translate-x-full' : 'translate-x-0')
+    : (isCollapsed ? 'w-20' : 'w-80');
+
+  const containerClasses = isMobile ? `${mobileClasses} ${widthClass}` : `${desktopClasses} ${widthClass}`;
 
   return (
-    <aside className={`sidebar ${sidebarWidthClass} bg-slate-900/50 border-r border-slate-700/50 flex flex-col h-full p-3 transition-width duration-300 ease-in-out`}>
-      <h2 className={`text-xl font-bold text-sky-300 px-2 flex items-center gap-2 ${isCollapsed ? 'justify-center' : ''}`}>
-        {!isCollapsed && <span>Mis Materiales</span>}
-      </h2>
+    <aside className={`sidebar flex flex-col p-3 ${containerClasses}`}>
+      <div className="flex items-center justify-between mb-4 px-2">
+        <h2 className={`text-xl font-bold text-sky-300 flex items-center gap-2 ${isCollapsed && !isMobile ? 'justify-center w-full' : ''}`}>
+          {(!isCollapsed || isMobile) && <span>Mis Materiales</span>}
+        </h2>
+        {isMobile && !isCollapsed && (
+          <button onClick={onToggleCollapse} className="p-1 rounded-md hover:bg-slate-800 text-slate-400">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        )}
+      </div>
 
-      <div className="flex-grow overflow-y-auto -mr-2 pr-2 space-y-2 mt-4">
+      <div className="flex-grow overflow-y-auto -mr-2 pr-2 space-y-2 mt-2">
         {documents.length === 0 && (
-          <div className={`text-slate-500 text-sm text-center px-4 py-8 ${isCollapsed ? 'hidden' : 'block'}`}>
+          <div className={`text-slate-500 text-sm text-center px-4 py-8 ${(isCollapsed && !isMobile) ? 'hidden' : 'block'}`}>
             Aún no has creado ningún material de estudio.
           </div>
         )}
@@ -147,9 +163,9 @@ const ContentSidebar: React.FC<{
           const Icon = ICONS[doc.type];
           return (
             <div key={doc.id} className="relative group">
-              <button onClick={() => onSelectDocument(doc.id)} disabled={doc.status !== 'completed'} className={`sidebar-item w-full text-left p-3 rounded-lg border border-transparent flex gap-3 disabled:cursor-wait ${isCollapsed ? 'justify-center' : 'items-start'} ${doc.status === 'generating' ? 'generating' : ''}`}>
+              <button onClick={() => { onSelectDocument(doc.id); if (isMobile) onToggleCollapse(); }} disabled={doc.status !== 'completed'} className={`sidebar-item w-full text-left p-3 rounded-lg border border-transparent flex gap-3 disabled:cursor-wait ${(isCollapsed && !isMobile) ? 'justify-center' : 'items-start'} ${doc.status === 'generating' ? 'generating' : ''}`}>
                 <Icon className="w-6 h-6 text-slate-400 mt-1 flex-shrink-0" />
-                <div className={`flex-grow overflow-hidden sidebar-item-text ${isCollapsed ? 'opacity-0 scale-95 -translate-x-2' : 'opacity-100 scale-100 translate-x-0'}`}>
+                <div className={`flex-grow overflow-hidden sidebar-item-text ${(isCollapsed && !isMobile) ? 'opacity-0 scale-95 -translate-x-2 absolute' : 'opacity-100 scale-100 translate-x-0'}`}>
                   <p className="font-semibold text-slate-200 truncate pr-6">{doc.title}</p>
                   <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
                     {doc.status === 'generating' && <><div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div><span>Generando...</span></>}
@@ -158,7 +174,7 @@ const ContentSidebar: React.FC<{
                   </div>
                 </div>
               </button>
-              {!isCollapsed && (
+              {(!isCollapsed || isMobile) && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -177,21 +193,23 @@ const ContentSidebar: React.FC<{
       </div>
 
       <div className="mt-4 pt-4 border-t border-slate-700/50 space-y-2 flex-shrink-0">
-        <button onClick={onOpenChat} className={`btn btn-primary w-full inline-flex items-center justify-center gap-2.5 ${isCollapsed ? 'p-0 h-12 w-12' : ''}`}>
+        <button onClick={() => { onOpenChat(); if (isMobile) onToggleCollapse(); }} className={`btn btn-primary w-full inline-flex items-center justify-center gap-2.5 ${(isCollapsed && !isMobile) ? 'p-0 h-12 w-12' : ''}`}>
           <ChatIcon className="w-5 h-5" />
-          {!isCollapsed && <span className="sidebar-item-text">Chat con Julia</span>}
+          {(!isCollapsed || isMobile) && <span className="sidebar-item-text">Chat con Julia</span>}
         </button>
 
-        <button onClick={logout} className={`btn btn-secondary w-full inline-flex items-center justify-center gap-2.5 text-red-400 hover:text-red-300 hover:bg-red-900/20 border-red-900/30 ${isCollapsed ? 'p-0 h-12 w-12' : ''}`}>
+        <button onClick={logout} className={`btn btn-secondary w-full inline-flex items-center justify-center gap-2.5 text-red-400 hover:text-red-300 hover:bg-red-900/20 border-red-900/30 ${(isCollapsed && !isMobile) ? 'p-0 h-12 w-12' : ''}`}>
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
           </svg>
-          {!isCollapsed && <span className="sidebar-item-text">Cerrar Sesión</span>}
+          {(!isCollapsed || isMobile) && <span className="sidebar-item-text">Cerrar Sesión</span>}
         </button>
 
-        <button onClick={onToggleCollapse} className="w-full btn btn-secondary btn-sm !rounded-md mt-2 flex items-center justify-center gap-2">
-          {isCollapsed ? <ExpandIcon className="w-5 h-5" /> : <CollapseIcon className="w-5 h-5" />}
-        </button>
+        {!isMobile && (
+          <button onClick={onToggleCollapse} className="w-full btn btn-secondary btn-sm !rounded-md mt-2 flex items-center justify-center gap-2">
+            {isCollapsed ? <ExpandIcon className="w-5 h-5" /> : <CollapseIcon className="w-5 h-5" />}
+          </button>
+        )}
       </div>
     </aside>
   );
@@ -211,17 +229,26 @@ const ContentViewer: React.FC<{
     }
   };
 
-  const handleDownloadTex = () => {
-    if (doc.content?.latex) {
-      const blob = new Blob([doc.content.latex], { type: 'text/x-latex' });
-      const url = URL.createObjectURL(blob);
-      const a = window.document.createElement('a');
-      a.href = url;
-      a.download = `${doc.title.replace(/ /g, '_') || 'documento'}.tex`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
+  const handleOpenInOverleaf = () => {
+    if (!doc.content?.latex) return;
+
+    const form = document.createElement('form');
+    form.action = 'https://www.overleaf.com/docs';
+    form.method = 'POST';
+    form.target = '_blank';
+
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'snip';
+    input.value = doc.content.latex;
+
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
   };
+
+
 
   const hasLatexContent = doc.type === 'exam-solution' || doc.type === 'study-guide';
 
@@ -264,12 +291,14 @@ const ContentViewer: React.FC<{
           </button>
         </header>
         <main className="flex-grow overflow-y-auto -mr-2 pr-2">
-          {renderDocContent()}
+          <div id="printable-content">
+            {renderDocContent()}
+          </div>
         </main>
         {hasLatexContent && (
-          <footer className="mt-4 pt-4 border-t border-slate-700/50 flex-shrink-0 flex items-center justify-end gap-3">
+          <footer className="mt-4 pt-4 border-t border-slate-700/50 flex-shrink-0 flex items-center justify-end gap-3 flex-wrap">
             <button onClick={handleCopyLatex} className="btn btn-secondary btn-sm">Copiar Código</button>
-            <button onClick={handleDownloadTex} className="btn btn-primary btn-sm">Descargar .TEX</button>
+            <button onClick={handleOpenInOverleaf} className="btn btn-green btn-sm">Abrir en Overleaf</button>
           </footer>
         )}
       </div>
@@ -336,12 +365,23 @@ const AppContent: React.FC = () => {
   }, [documents, currentUser]);
 
 
+  const [isMobile, setIsMobile] = useState(false);
+
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 1024px)');
-    setIsSidebarCollapsed(mediaQuery.matches);
-    const handler = (e: MediaQueryListEvent) => setIsSidebarCollapsed(e.matches);
-    mediaQuery.addEventListener('change', handler);
-    return () => mediaQuery.removeEventListener('change', handler);
+    const checkMobile = () => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+      // On mobile, default to collapsed (hidden)
+      if (mobile) {
+        setIsSidebarCollapsed(true);
+      } else {
+        setIsSidebarCollapsed(false);
+      }
+    };
+
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   const [chat, setChat] = useState<Chat | null>(null);
@@ -539,19 +579,42 @@ const AppContent: React.FC = () => {
 
       <div className="[grid-area:1/1] relative z-10 flex w-full h-screen overflow-hidden">
         {appState !== 'welcome' && (
-          <ContentSidebar
-            documents={documents}
-            onSelectDocument={setActiveDocumentId}
-            onSaveAll={handleSaveAll}
-            onLoad={handleLoad as any}
-            onOpenChat={() => setIsChatExpanded(true)}
-            isCollapsed={isSidebarCollapsed}
-            onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
-          />
+          <>
+            {/* Mobile Sidebar Overlay */}
+            {isMobile && !isSidebarCollapsed && (
+              <div
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
+                onClick={() => setIsSidebarCollapsed(true)}
+              />
+            )}
+
+            <ContentSidebar
+              documents={documents}
+              onSelectDocument={setActiveDocumentId}
+              onDelete={deleteDocument} // Fix: Pass onDelete prop correctly
+              onOpenChat={() => setIsChatExpanded(true)}
+              isCollapsed={isSidebarCollapsed}
+              onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
+              isMobile={isMobile}
+            />
+          </>
         )}
         <main className="flex-grow flex flex-col h-full overflow-y-auto relative">
-          {/* Ad Banner at the top */}
-          <div className="w-full px-4">
+          {/* Header with Hamburger (Mobile) and Ad Banner */}
+          <div className="w-full px-4 pt-4 flex flex-col gap-4">
+            {isMobile && appState !== 'welcome' && (
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setIsSidebarCollapsed(false)}
+                  className="p-2 rounded-xl bg-slate-800/50 text-sky-400 border border-slate-700/50 hover:bg-slate-700/50 transition-colors"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                  </svg>
+                </button>
+                <span className="font-bold text-slate-200">Menú</span>
+              </div>
+            )}
             <AdBanner slotId="TOP_BANNER_SLOT_ID" />
           </div>
 
